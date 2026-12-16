@@ -15,10 +15,10 @@
   const SHARE_LIMIT = 30 * 1024 * 1024;
   const online = location.protocol === 'https:' || location.protocol === 'http:';
   // 本地单文件：页面脚本还没跑，这时的 DOM 就是原始文件，分享文件时以它为底
-  // 网页版拆开加载，分享文件时改取完整的单文件 /offline.html
+  // 网页版拆开加载，分享文件时改取完整的单文件 offline.html（相对路径，放在子目录里也能取到）
   const source = online ? null : '<!DOCTYPE html>' + document.documentElement.outerHTML;
   const offline = async () => {
-    const response = await fetch('/offline.html');
+    const response = await fetch('offline.html');
     if (!response.ok) throw new Error('单文件取不到 ' + response.status);
     return response.text();
   };
@@ -380,4 +380,21 @@
     const button = event.target instanceof Element && event.target.closest('[data-action="export"], [data-action="share"], [data-action="greeting"], [data-action="greeting-done"]');
     if (button) actions[button.dataset.action]();
   });
+
+  // 链接模式：地址带 ?theme=rose|pine|frost|dream|champagne 就打开发这套配色，并记在本地
+  const linkedTheme = new URLSearchParams(location.search).get('theme');
+  if (linkedTheme && linkedTheme !== 'custom') {
+    const want = linkedTheme.toLowerCase();
+    let tries = 0;
+    const applyLinkTheme = () => {
+      const pick = document.querySelector(`[data-theme-pick="${want}"]`);
+      const tree = document.querySelector('xmas-tree');
+      if (tree && tree.dataset.theme === want) return;
+      if (pick) pick.click();
+      if (++tries < 30) setTimeout(applyLinkTheme, 120);
+    };
+    const bootLinkTheme = () => setTimeout(applyLinkTheme, 0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootLinkTheme);
+    else bootLinkTheme();
+  }
 })();
